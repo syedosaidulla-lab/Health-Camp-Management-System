@@ -1,0 +1,78 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Doctor</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f0f7f6;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            margin: auto;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #087f72;
+            color: white;
+            padding: 12px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        a {
+            color: #087f72;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Add Doctor</h1>
+
+    <form method="POST">
+
+        <label>Doctor Name</label>
+        <input type="text" name="name" required>
+
+        <label>Email</label>
+        <input type="email" name="email" required>
+
+        <label>Password</label>
+        <input type="password" name="password" required>
+
+        <label>Phone Number</label>
+        <input type="text" name="phone" required>
+
+        <label>Specialization</label>
+        <input type="text" name="specialization" required>
+
+        <button type="submit">Register Doctor</button>
+
+    </form>
+
+    <br>
+    <a href="{{ url_for('doctors') }}">Back to Doctors</a>
+
+</div>
+
+</body>
+</html>

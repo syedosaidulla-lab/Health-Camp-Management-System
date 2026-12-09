@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Medical Records</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f0f7f6;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 1000px;
+            margin: auto;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #087f72;
+            color: white;
+        }
+
+        a {
+            color: #087f72;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>My Medical Records</h1>
+
+    <p>View your diagnosis and consultation notes.</p>
+
+    <table>
+
+        <tr>
+            <th>ID</th>
+            <th>Doctor</th>
+            <th>Medical Camp</th>
+            <th>Diagnosis</th>
+            <th>Medical Notes</th>
+            <th>Date Recorded</th>
+        </tr>
+
+        {% for record in records %}
+        <tr>
+            <td>{{ record.id }}</td>
+            <td>{{ record.doctor_name }}</td>
+            <td>{{ record.camp_name }}</td>
+            <td>{{ record.diagnosis }}</td>
+            <td>{{ record.notes }}</td>
+            <td>{{ record.created_at }}</td>
+        </tr>
+
+        {% else %}
+        <tr>
+            <td colspan="6">No medical records found.</td>
+        </tr>
+        {% endfor %}
+
+    </table>
+
+    <br>
+
+    <a href="{{ url_for('patient_dashboard') }}">Back to Dashboard</a>
+
+</div>
+
+</body>
+</html>

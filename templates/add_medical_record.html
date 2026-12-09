@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Medical Record</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f0f7f6;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 600px;
+            margin: auto;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 20px;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            height: 120px;
+        }
+
+        button {
+            background: #087f72;
+            color: white;
+            padding: 12px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        a {
+            color: #087f72;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Add Medical Record</h1>
+
+    <h3>Patient: {{ appointment.patient_name }}</h3>
+
+    <p>Medical Camp: {{ appointment.camp_name }}</p>
+
+    <form method="POST">
+
+        <label>Diagnosis</label>
+        <input
+            type="text"
+            name="diagnosis"
+            placeholder="Enter patient diagnosis"
+            required
+        >
+
+        <label>Medical Notes</label>
+        <textarea
+            name="notes"
+            placeholder="Enter consultation notes"
+            required
+        ></textarea>
+
+        <button type="submit">Save Medical Record</button>
+
+    </form>
+
+    <br>
+
+    <a href="{{ url_for('doctor_appointments') }}">Back to Appointments</a>
+
+</div>
+
+</body>
+</html>

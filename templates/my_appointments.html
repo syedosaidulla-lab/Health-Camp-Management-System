@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Appointments</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f0f7f6;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 1000px;
+            margin: auto;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #087f72;
+            color: white;
+        }
+
+        a {
+            color: #087f72;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>My Appointments</h1>
+
+    <p>View your booked medical camp appointments.</p>
+
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Doctor</th>
+            <th>Specialization</th>
+            <th>Medical Camp</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Status</th>
+        </tr>
+
+        {% for appointment in appointments %}
+        <tr>
+            <td>{{ appointment.id }}</td>
+            <td>{{ appointment.doctor_name }}</td>
+            <td>{{ appointment.specialization }}</td>
+            <td>{{ appointment.camp_name }}</td>
+            <td>{{ appointment.camp_date }}</td>
+            <td>{{ appointment.camp_time }}</td>
+            <td>{{ appointment.status }}</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="7">You have not booked any appointments yet.</td>
+        </tr>
+        {% endfor %}
+
+    </table>
+
+    <br>
+
+    <a href="{{ url_for('patient_dashboard') }}">Back to Dashboard</a>
+
+</div>
+
+</body>
+</html>

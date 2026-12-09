@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Medical Camp</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f7f6;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 650px;
+            margin: auto;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 18px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        #campMap {
+            height: 350px;
+            width: 100%;
+            border-radius: 10px;
+            margin: 12px 0;
+        }
+
+        button {
+            background: #087f72;
+            color: white;
+            padding: 13px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+        }
+
+        a {
+            color: #087f72;
+            text-decoration: none;
+        }
+
+        .hint {
+            color: #555;
+            font-size: 14px;
+        }
+
+        #locationStatus {
+            color: #087f72;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Add Medical Camp</h1>
+
+    <form method="POST" id="campForm">
+
+        <label>Camp Name</label>
+        <input type="text" name="name" required>
+
+        <label>Location / Address</label>
+        <input type="text" name="location"
+               placeholder="Enter camp address" required>
+
+        <label>Select the exact camp location on the map</label>
+        <p class="hint">
+            Click on the map to place the marker at your medical camp.
+            You can drag the marker to adjust it.
+        </p>
+
+        <div id="campMap"></div>
+
+        <p id="locationStatus">
+            Please select the camp location on the map.
+        </p>
+
+        <input type="hidden" name="latitude" id="latitude">
+        <input type="hidden" name="longitude" id="longitude">
+
+        <label>Date</label>
+        <input type="date" name="date" required>
+
+        <label>Time</label>
+        <input type="time" name="time" required>
+
+        <label>Description</label>
+        <textarea name="description" rows="4" required></textarea>
+
+        <button type="submit">Create Camp</button>
+
+    </form>
+
+    <br>
+    <a href="{{ url_for('camps') }}">Back to Medical Camps</a>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+   const map = L.map('campMap').setView(
+    [12.829367346461758, 77.58769179668823], 17
+);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    let marker = null;
+
+    function selectLocation(latitude, longitude) {
+
+        document.getElementById('latitude').value = latitude;
+        document.getElementById('longitude').value = longitude;
+
+        if (marker) {
+            marker.setLatLng([latitude, longitude]);
+        } else {
+            marker = L.marker([latitude, longitude], {
+                draggable: true
+            }).addTo(map);
+
+            marker.on('dragend', function() {
+                const position = marker.getLatLng();
+                selectLocation(position.lat, position.lng);
+            });
+        }
+
+        document.getElementById('locationStatus').textContent =
+            'Location selected successfully!';
+
+    }
+
+    map.on('click', function(event) {
+    const latitude = Number(event.latlng.lat.toFixed(7));
+    const longitude = Number(event.latlng.lng.toFixed(7));
+
+    selectLocation(latitude, longitude);
+});
+
+    document.getElementById('campForm').addEventListener('submit', function(event) {
+
+        if (!document.getElementById('latitude').value ||
+            !document.getElementById('longitude').value) {
+
+            event.preventDefault();
+
+            alert('Please click on the map to select the camp location first.');
+        }
+
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,99 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Doctor Appointments</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f0f7f6;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 1100px;
+            margin: auto;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #087f72;
+            color: white;
+        }
+
+        a {
+            color: #087f72;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>My Patient Appointments</h1>
+
+    <p>View patients who have booked appointments with you.</p>
+
+    <table>
+
+        <tr>
+            <th>ID</th>
+            <th>Patient Name</th>
+            <th>Patient Email</th>
+            <th>Medical Camp</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+
+        {% for appointment in appointments %}
+        <tr>
+            <td>{{ appointment.id }}</td>
+            <td>{{ appointment.patient_name }}</td>
+            <td>{{ appointment.patient_email }}</td>
+            <td>{{ appointment.camp_name }}</td>
+            <td>{{ appointment.camp_date }}</td>
+            <td>{{ appointment.camp_time }}</td>
+            <td>{{ appointment.status }}</td>
+            <td>
+    <a href="{{ url_for('add_medical_record', appointment_id=appointment.id) }}">
+        Add Medical Record
+    </a>
+</td>
+        </tr>
+
+        {% else %}
+        <tr>
+            <td colspan="8">No appointments assigned to you yet.</td>
+        </tr>
+        {% endfor %}
+
+    </table>
+
+    <br>
+
+    <a href="{{ url_for('doctor_dashboard') }}">Back to Dashboard</a>
+
+</div>
+
+</body>
+</html>

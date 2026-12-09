@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Book Appointment</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f0f7f6;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            margin: auto;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 20px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #087f72;
+            color: white;
+            padding: 12px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        a {
+            color: #087f72;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Book Appointment</h1>
+    {% with messages = get_flashed_messages() %}
+    {% for message in messages %}
+        <div style="
+            background: #e0f4ec;
+            color: #176344;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 15px 0;
+        ">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endwith %}
+
+    <form method="POST">
+
+        <label>Select Medical Camp</label>
+        <select name="camp_id" required>
+            <option value="">Choose a camp</option>
+
+            {% for camp in camps %}
+            <option value="{{ camp.id }}">
+                {{ camp.name }} - {{ camp.date }}
+            </option>
+            {% endfor %}
+
+        </select>
+
+        <label>Select Doctor</label>
+        <select name="doctor_id" required>
+            <option value="">Choose a doctor</option>
+
+            {% for doctor in doctors %}
+            <option value="{{ doctor.id }}">
+                {{ doctor.name }} - {{ doctor.specialization }}
+            </option>
+            {% endfor %}
+
+        </select>
+
+        <button type="submit">Book Appointment</button>
+
+    </form>
+
+    <br>
+    <a href="{{ url_for('patient_dashboard') }}">Back to Dashboard</a>
+
+</div>
+
+</body>
+</html>

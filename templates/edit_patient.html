@@ -1,0 +1,66 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Patient</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f0f7f6;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            margin: auto;
+        }
+
+        input {
+            width: 95%;
+            padding: 12px;
+            margin: 10px 0;
+        }
+
+        button {
+            background: #087f72;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        a {
+            color: #087f72;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Edit Patient</h1>
+
+    <form method="POST">
+
+        <label>Patient Name</label>
+        <input type="text" name="name"
+               value="{{ patient.name }}" required>
+
+        <label>Email</label>
+        <input type="email" name="email"
+               value="{{ patient.email }}" required>
+
+        <button type="submit">Update Patient</button>
+
+    </form>
+
+    <br>
+    <a href="{{ url_for('patients') }}">Back to Patients</a>
+
+</div>
+
+</body>
+</html>

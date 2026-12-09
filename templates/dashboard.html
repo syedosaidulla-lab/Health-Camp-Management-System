@@ -1,0 +1,230 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard | HealthConnect</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f2f7f6;
+            color: #263f3e;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #073b3a;
+            color: white;
+            padding: 20px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .logout {
+            background: #ffffff;
+            color: #073b3a;
+            padding: 10px 20px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .logout:hover {
+            background: #d9efea;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 45px auto;
+            padding: 0 20px;
+        }
+
+        .welcome {
+            background: linear-gradient(120deg, #087f72, #0c9b87);
+            color: white;
+            padding: 38px;
+            border-radius: 16px;
+            margin-bottom: 35px;
+            box-shadow: 0 8px 25px rgba(0, 80, 70, 0.12);
+        }
+
+        .welcome h1 {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+
+        .section-title {
+            font-size: 23px;
+            color: #073b3a;
+            margin-bottom: 20px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 22px;
+        }
+
+        .card {
+            background: white;
+            padding: 28px;
+            border-radius: 13px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.09);
+        }
+
+        .card-icon {
+            font-size: 34px;
+            margin-bottom: 15px;
+        }
+
+        .card h3 {
+            color: #073b3a;
+            margin-bottom: 10px;
+        }
+
+        .card p {
+            color: #718181;
+            line-height: 1.6;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .card a {
+            display: inline-block;
+            background: #087f72;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .card a:hover {
+            background: #05645a;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #849493;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 18px 5%;
+            }
+
+            .welcome {
+                padding: 27px;
+            }
+
+            .welcome h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">🏥 HealthConnect</div>
+    <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+</header>
+
+<div class="container">
+
+    <section class="welcome">
+        <h1>Welcome, {{ session.name }}!</h1>
+
+        <p>
+            Your {{ session.role|capitalize }} Dashboard
+            — Manage your healthcare activities in one place.
+        </p>
+    </section>
+
+    {% if session.role == 'patient' %}
+
+        <h2 class="section-title">Patient Services</h2>
+
+        <div class="cards">
+
+            <div class="card">
+                <div class="card-icon">📅</div>
+                <h3>Book Appointment</h3>
+                <p>Find an available medical camp and book an appointment with a doctor.</p>
+                <a href="{{ url_for('book_appointment') }}">Book Now →</a>
+            </div>
+
+            <div class="card">
+                <div class="card-icon">📋</div>
+                <h3>My Appointments</h3>
+                <p>View your previously booked medical camp appointments.</p>
+                <a href="{{ url_for('my_appointments') }}">View Appointments →</a>
+            </div>
+
+            <div class="card">
+                <div class="card-icon">🩺</div>
+                <h3>Medical Records</h3>
+                <p>Access your diagnosis and medical notes recorded by doctors.</p>
+                <a href="{{ url_for('my_medical_records') }}">View Records →</a>
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    {% if session.role == 'doctor' %}
+
+        <h2 class="section-title">Doctor Services</h2>
+
+        <div class="cards">
+
+            <div class="card">
+                <div class="card-icon">👨‍⚕️</div>
+                <h3>My Appointments</h3>
+                <p>View patients who have booked appointments with you and manage their medical records.</p>
+                <a href="{{ url_for('doctor_appointments') }}">View Appointments →</a>
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+<footer>
+    © 2026 HealthConnect. All rights reserved.
+</footer>
+
+</body>
+</html>

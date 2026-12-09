@@ -1,0 +1,199 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Medical Camp</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f7f6;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 650px;
+            margin: auto;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 18px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        #campMap {
+            height: 350px;
+            width: 100%;
+            border-radius: 10px;
+            margin: 12px 0;
+        }
+
+        button {
+            background: #087f72;
+            color: white;
+            padding: 13px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+        }
+
+        a {
+            color: #087f72;
+            text-decoration: none;
+        }
+
+        .hint {
+            color: #555;
+            font-size: 14px;
+        }
+
+        #locationStatus {
+            color: #087f72;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Edit Medical Camp</h1>
+
+    <form method="POST" id="campForm">
+
+        <label>Camp Name</label>
+        <input type="text" name="name"
+               value="{{ camp.name }}" required>
+
+        <label>Location</label>
+        <input type="text" name="location"
+               value="{{ camp.location }}" required>
+
+        <label>Select the camp location on the map</label>
+        <p class="hint">
+            Click the map to change the location or drag the marker.
+        </p>
+
+        <div id="campMap"></div>
+
+        <p id="locationStatus">Loading saved location...</p>
+
+        <input type="hidden" name="latitude" id="latitude"
+               value="{{ camp.latitude if camp.latitude is not none else '' }}">
+
+        <input type="hidden" name="longitude" id="longitude"
+               value="{{ camp.longitude if camp.longitude is not none else '' }}">
+
+        <label>Date</label>
+        <input type="date" name="date"
+               value="{{ camp.date }}" required>
+
+        <label>Time</label>
+        <input type="time" name="time"
+               value="{{ camp.time }}" required>
+
+        <label>Description</label>
+        <textarea name="description" rows="4"
+                  required>{{ camp.description }}</textarea>
+
+        <button type="submit">Update Camp</button>
+
+    </form>
+
+    <br>
+    <a href="{{ url_for('camps') }}">Back to Medical Camps</a>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    const savedLatitude = Number(
+        document.getElementById('latitude').value
+    );
+
+    const savedLongitude = Number(
+        document.getElementById('longitude').value
+    );
+
+    const hasSavedLocation =
+        document.getElementById('latitude').value !== '' &&
+        document.getElementById('longitude').value !== '';
+
+    const initialLatitude = hasSavedLocation
+        ? savedLatitude : 12.829367346461758;
+
+    const initialLongitude = hasSavedLocation
+        ? savedLongitude : 77.58769179668823;
+
+    const map = L.map('campMap').setView(
+        [initialLatitude, initialLongitude],
+        13
+    );
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    let marker = L.marker(
+        [initialLatitude, initialLongitude],
+        { draggable: true }
+    ).addTo(map);
+
+    function selectLocation(latitude, longitude) {
+
+        marker.setLatLng([latitude, longitude]);
+
+        document.getElementById('latitude').value = latitude;
+        document.getElementById('longitude').value = longitude;
+
+        document.getElementById('locationStatus').textContent =
+            'Location selected successfully!';
+    }
+
+    marker.on('dragend', function() {
+        const position = marker.getLatLng();
+        selectLocation(position.lat, position.lng);
+    });
+
+    map.on('click', function(event) {
+        selectLocation(event.latlng.lat, event.latlng.lng);
+    });
+
+    if (hasSavedLocation) {
+        document.getElementById('locationStatus').textContent =
+            'Saved camp location loaded!';
+    } else {
+        document.getElementById('locationStatus').textContent =
+            'Please select the camp location on the map.';
+    }
+
+    document.getElementById('campForm').addEventListener('submit', function(event) {
+
+        if (!document.getElementById('latitude').value ||
+            !document.getElementById('longitude').value) {
+
+            event.preventDefault();
+            alert('Please select the camp location on the map first.');
+        }
+
+    });
+</script>
+
+</body>
+</html>
