@@ -2,20 +2,21 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Doctor Appointments</title>
+    <title>Medical Camp Patient Queue</title>
 
     <style>
         body {
-            font-family: Arial;
+            font-family: Arial, sans-serif;
             background: #f0f7f6;
             padding: 30px;
+            color: #243b3b;
         }
 
         .container {
             background: white;
             padding: 25px;
             border-radius: 12px;
-            max-width: 1100px;
+            max-width: 1200px;
             margin: auto;
             overflow-x: auto;
         }
@@ -24,10 +25,11 @@
             width: 100%;
             border-collapse: collapse;
             margin-top: 20px;
+            min-width: 950px;
         }
 
         th, td {
-            padding: 12px;
+            padding: 13px;
             border-bottom: 1px solid #ddd;
             text-align: left;
         }
@@ -37,9 +39,36 @@
             color: white;
         }
 
-        a {
+        .token {
+            font-weight: bold;
+            color: #087f72;
+            font-size: 17px;
+        }
+
+        .action {
+            display: inline-block;
+            background: #087f72;
+            color: white;
+            padding: 9px 13px;
+            border-radius: 6px;
+            text-decoration: none;
+        }
+
+        .action:hover {
+            background: #06665c;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 20px;
             color: #087f72;
             text-decoration: none;
+            font-weight: bold;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 25px;
         }
     </style>
 </head>
@@ -48,50 +77,98 @@
 
 <div class="container">
 
-    <h1>My Patient Appointments</h1>
+    <h1>Medical Camp Patient Queue</h1>
 
-    <p>View patients who have booked appointments with you.</p>
+    <p>
+        View registered patients across medical camps and open their
+        consultation records.
+    </p>
 
     <table>
 
         <tr>
-            <th>ID</th>
+            <th>Token</th>
             <th>Patient Name</th>
             <th>Patient Email</th>
             <th>Medical Camp</th>
             <th>Date</th>
             <th>Time</th>
+            <th>Registration Type</th>
             <th>Status</th>
             <th>Action</th>
         </tr>
 
         {% for appointment in appointments %}
         <tr>
-            <td>{{ appointment.id }}</td>
+            <td class="token">
+                {{ appointment.token_number or 'N/A' }}
+            </td>
+
             <td>{{ appointment.patient_name }}</td>
             <td>{{ appointment.patient_email }}</td>
             <td>{{ appointment.camp_name }}</td>
             <td>{{ appointment.camp_date }}</td>
             <td>{{ appointment.camp_time }}</td>
+            <td>{{ appointment.registration_type or 'Pre-booking' }}</td>
             <td>{{ appointment.status }}</td>
-            <td>
-    <a href="{{ url_for('add_medical_record', appointment_id=appointment.id) }}">
-        Add Medical Record
-    </a>
+
+         
+<td>
+
+    {% if appointment.status == 'Pending' %}
+
+        <form method="POST"
+              action="{{ url_for('start_consultation', appointment_id=appointment.id) }}">
+
+            <button type="submit" class="action">
+                Start Consultation
+            </button>
+
+        </form>
+
+    {% elif appointment.status == 'Under Consultation'
+          and appointment.assigned_doctor_user_id == current_user_id %}
+
+        <a class="action"
+           href="{{ url_for('add_medical_record', appointment_id=appointment.id) }}">
+            Continue Consultation
+        </a>
+
+    {% elif appointment.status == 'Under Consultation' %}
+
+        <span>Being treated by another doctor</span>
+
+    {% elif appointment.status == 'Completed' %}
+
+        <span>Completed</span>
+
+    {% elif appointment.status == 'Referred' %}
+
+        <span>Referred</span>
+
+    {% else %}
+
+        <span>Not available</span>
+
+    {% endif %}
+
 </td>
+
         </tr>
 
         {% else %}
         <tr>
-            <td colspan="8">No appointments assigned to you yet.</td>
+            <td colspan="9" class="empty">
+                No registered patients are currently in the queue.
+            </td>
         </tr>
         {% endfor %}
 
     </table>
 
-    <br>
-
-    <a href="{{ url_for('doctor_dashboard') }}">Back to Dashboard</a>
+    <a class="back" href="{{ url_for('doctor_dashboard') }}">
+        ← Back to Dashboard
+    </a>
 
 </div>
 

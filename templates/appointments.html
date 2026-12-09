@@ -5,46 +5,122 @@
     <title>Appointment Management</title>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             background: #f0f7f6;
             padding: 30px;
             color: #243b3b;
+            margin: 0;
         }
 
         .container {
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-            max-width: 1200px;
+            max-width: 1350px;
             margin: auto;
-            overflow-x: auto;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.06);
         }
 
         h1 {
             color: #087f73;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #667b79;
+            margin-bottom: 20px;
         }
 
         .back {
             display: inline-block;
-            margin-bottom: 20px;
+            margin-bottom: 22px;
             color: #087f73;
             text-decoration: none;
             font-weight: bold;
         }
 
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            color: #087f73;
+            margin-top: 0;
+            margin-bottom: 8px;
+        }
+
+        .description {
+            color: #718481;
+            margin-bottom: 22px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .field label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .field select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccdada;
+            border-radius: 8px;
+            background: white;
+            font-size: 14px;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 11px 17px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .register-btn {
+            background: #087f73;
+            color: white;
+            margin-top: 20px;
+        }
+
+        .register-btn:hover {
+            background: #06665d;
+        }
+
+        .message {
+            background: #e0f4ec;
+            color: #176344;
+            padding: 13px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
         table {
             width: 100%;
+            min-width: 1150px;
             border-collapse: collapse;
-            min-width: 1000px;
         }
 
         th, td {
-            padding: 14px;
+            padding: 14px 12px;
             text-align: left;
             border-bottom: 1px solid #e5eeee;
+            white-space: nowrap;
         }
 
         th {
@@ -56,17 +132,42 @@
             background: #f8fcfb;
         }
 
+        .token {
+            display: inline-block;
+            background: #e0f4ec;
+            color: #087f73;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
         .status {
+            display: inline-block;
             padding: 6px 10px;
             border-radius: 20px;
             font-size: 12px;
             font-weight: bold;
         }
 
-        .pending { background: #fff3cd; color: #856404; }
-        .approved { background: #d1ecf1; color: #0c5460; }
-        .completed { background: #d4edda; color: #155724; }
-        .cancelled { background: #f8d7da; color: #721c24; }
+        .pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .approved {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .cancelled {
+            background: #f8d7da;
+            color: #721c24;
+        }
 
         .update-form {
             display: flex;
@@ -79,32 +180,38 @@
             border-radius: 6px;
         }
 
-        .update-btn, .delete-btn {
-            border: none;
-            padding: 8px 11px;
-            border-radius: 6px;
-            cursor: pointer;
-            color: white;
-            font-weight: bold;
-        }
-
         .update-btn {
             background: #087f73;
+            color: white;
         }
 
         .delete-btn {
             background: #dc3545;
+            color: white;
         }
 
-        .update-btn:hover { background: #06665d; }
-        .delete-btn:hover { background: #b52a37; }
+        .update-btn:hover {
+            background: #06665d;
+        }
 
-        .message {
-            background: #e0f4ec;
-            color: #176344;
-            padding: 12px;
-            border-radius: 8px;
-            margin: 15px 0;
+        .delete-btn:hover {
+            background: #b52a37;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #718481;
+        }
+
+        @media (max-width: 800px) {
+            body {
+                padding: 15px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
@@ -114,9 +221,13 @@
 <div class="container">
 
     <h1>Appointment Management</h1>
-    <p>View, update and manage patient appointments.</p>
+    <p class="subtitle">
+        Manage patient appointments, walk-in registrations and camp queues.
+    </p>
 
-    <a class="back" href="{{ url_for('admin_dashboard') }}">← Back to Dashboard</a>
+    <a class="back" href="{{ url_for('admin_dashboard') }}">
+        ← Back to Dashboard
+    </a>
 
     {% with messages = get_flashed_messages() %}
         {% for message in messages %}
@@ -124,72 +235,199 @@
         {% endfor %}
     {% endwith %}
 
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Patient</th>
-                <th>Doctor</th>
-                <th>Medical Camp</th>
-                <th>Date</th>
-                <th>Time</th>
-                <th>Status</th>
-                <th>Update Status</th>
-                <th>Delete</th>
-            </tr>
-        </thead>
+    <!-- WALK-IN REGISTRATION -->
 
-        <tbody>
-            {% for appointment in appointments %}
-            <tr>
-                <td>{{ appointment.id }}</td>
-                <td>{{ appointment.patient_name }}</td>
-                <td>{{ appointment.doctor_name }}</td>
-                <td>{{ appointment.camp_name }}</td>
-                <td>{{ appointment.camp_date }}</td>
-                <td>{{ appointment.camp_time }}</td>
+    <div class="panel">
 
-                <td>
-                    <span class="status {{ appointment.status|lower }}">
-                        {{ appointment.status }}
-                    </span>
-                </td>
+        <h2>Register Walk-in Patient</h2>
 
-                <td>
-                    <form class="update-form"
-                          method="POST"
-                          action="{{ url_for('update_appointment_status', appointment_id=appointment.id) }}">
+        <p class="description">
+            Register a patient who arrives directly at a Walk-in or Hybrid medical camp.
+        </p>
 
-                        <select name="status" class="status-select">
-                            <option value="Pending" {% if appointment.status == 'Pending' %}selected{% endif %}>Pending</option>
-                            <option value="Approved" {% if appointment.status == 'Approved' %}selected{% endif %}>Approved</option>
-                            <option value="Completed" {% if appointment.status == 'Completed' %}selected{% endif %}>Completed</option>
-                            <option value="Cancelled" {% if appointment.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
-                        </select>
+        <form method="POST" action="{{ url_for('appointments') }}">
 
-                        <button type="submit" class="update-btn">Update</button>
-                    </form>
-                </td>
+            <div class="form-grid">
 
-                <td>
-                    <form method="POST"
-                          action="{{ url_for('delete_appointment', appointment_id=appointment.id) }}"
-                          onsubmit="return confirm('Are you sure you want to permanently delete this appointment?');">
+                <div class="field">
+                    <label>Select Patient</label>
 
-                        <button type="submit" class="delete-btn">Delete</button>
-                    </form>
-                </td>
-            </tr>
+                    <select name="patient_id" required>
+                        <option value="">Choose a patient</option>
 
-            {% else %}
-            <tr>
-                <td colspan="9" style="text-align:center;">
-                    No appointments found.
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+                        {% for patient in patients %}
+                            <option value="{{ patient.id }}">
+                                {{ patient.name }} ({{ patient.email }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Select Medical Camp</label>
+
+                    <select name="camp_id" required>
+                        <option value="">Choose a camp</option>
+
+                        {% for camp in camps %}
+                            <option value="{{ camp.id }}">
+                                {{ camp.name }} - {{ camp.date }}
+                                ({{ camp.appointment_mode }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+
+
+            </div>
+
+            <button type="submit" class="register-btn">
+                + Register Walk-in Patient
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- APPOINTMENT TABLE -->
+
+    <div class="panel">
+
+        <h2>All Appointments</h2>
+
+        <p class="description">
+            View and manage online bookings and walk-in registrations.
+        </p>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Token</th>
+                        <th>Patient</th>
+                        <th>Medical Camp</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Registration Type</th>
+                        <th>Status</th>
+                        <th>Update Status</th>
+                        <th>Delete</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for appointment in appointments %}
+
+                    <tr>
+
+                        <td>{{ appointment.id }}</td>
+
+                        <td>
+                            {% if appointment.token_number %}
+                                <span class="token">
+                                    #{{ appointment.token_number }}
+                                </span>
+                            {% else %}
+                                Not assigned
+                            {% endif %}
+                        </td>
+
+                        <td>{{ appointment.patient_name }}</td>
+
+                        
+
+                        <td>{{ appointment.camp_name }}</td>
+
+                        <td>{{ appointment.camp_date }}</td>
+
+                        <td>{{ appointment.camp_time }}</td>
+
+                        <td>{{ appointment.registration_type or 'Pre-booking' }}</td>
+
+                        <td>
+                            <span class="status {{ appointment.status|lower }}">
+                                {{ appointment.status }}
+                            </span>
+                        </td>
+
+                        <td>
+
+                            <form class="update-form"
+                                  method="POST"
+                                  action="{{ url_for('update_appointment_status', appointment_id=appointment.id) }}">
+
+                                
+<select name="status" class="status-select">
+
+    <option value="Pending"
+        {% if appointment.status == 'Pending' %}selected{% endif %}>
+        Pending
+    </option>
+
+    <option value="Completed"
+        {% if appointment.status == 'Completed' %}selected{% endif %}>
+        Completed
+    </option>
+
+    <option value="Referred"
+        {% if appointment.status == 'Referred' %}selected{% endif %}>
+        Referred
+    </option>
+
+    <option value="Cancelled"
+        {% if appointment.status == 'Cancelled' %}selected{% endif %}>
+        Cancelled
+    </option>
+
+</select>
+
+
+                                <button type="submit" class="update-btn">
+                                    Update
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                        <td>
+
+                            <form method="POST"
+                                  action="{{ url_for('delete_appointment', appointment_id=appointment.id) }}"
+                                  onsubmit="return confirm('Are you sure you want to permanently delete this appointment?');">
+
+                                <button type="submit" class="delete-btn">
+                                    Delete
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="10" class="empty">
+                            No appointments found.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
 
 </div>
 

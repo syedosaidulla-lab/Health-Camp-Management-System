@@ -1,5 +1,5 @@
 
-from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from database import get_db_connection
 
@@ -94,8 +94,13 @@ def patient_dashboard():
 
 # Patient Appointment Booking
 
+
+
+
 @app.route("/book-appointment", methods=["GET", "POST"])
 def book_appointment():
+
+    import json
 
     if "user_id" not in session or session.get("role") != "patient":
         return redirect(url_for("login"))
@@ -105,55 +110,90 @@ def book_appointment():
     if request.method == "POST":
 
         camp_id = request.form["camp_id"]
-        doctor_id = request.form["doctor_id"]
         patient_id = session["user_id"]
 
-        # Check whether the appointment already exists
-        existing_appointment = conn.execute("""
+        camp = conn.execute(
+            "SELECT * FROM camps WHERE id = ?",
+            (camp_id,)
+        ).fetchone()
+
+        if camp is None:
+            conn.close()
+            flash("Selected camp not found.")
+            return redirect(url_for("book_appointment"))
+
+        if camp["appointment_mode"] == "Walk-in":
+            conn.close()
+            flash("This camp accepts walk-in registrations only.")
+            return redirect(url_for("book_appointment"))
+
+        current_count = conn.execute("""
+            SELECT COUNT(*) FROM appointments
+            WHERE camp_id = ? AND status != 'Cancelled'
+        """, (camp_id,)).fetchone()[0]
+
+        if current_count >= (camp["max_patients"] or 100):
+            conn.close()
+            flash("Sorry, this camp has reached its registration capacity.")
+            return redirect(url_for("book_appointment"))
+
+        existing = conn.execute("""
             SELECT id FROM appointments
             WHERE patient_id = ?
             AND camp_id = ?
-            AND doctor_id = ?
-        """, (patient_id, camp_id, doctor_id)).fetchone()
+            AND status != 'Cancelled'
+        """, (patient_id, camp_id)).fetchone()
 
-        if existing_appointment:
+        if existing:
             conn.close()
-            flash("You have already booked this doctor for this medical camp!")
+            flash("You have already registered for this medical camp!")
             return redirect(url_for("book_appointment"))
 
-        # Save the new appointment
+        token = conn.execute("""
+            SELECT COALESCE(MAX(token_number), 0) + 1
+            FROM appointments
+            WHERE camp_id = ?
+        """, (camp_id,)).fetchone()[0]
+
         conn.execute("""
-            INSERT INTO appointments (patient_id, camp_id, doctor_id)
-            VALUES (?, ?, ?)
-        """, (patient_id, camp_id, doctor_id))
+            INSERT INTO appointments
+            (patient_id, camp_id, registration_type,
+             token_number, status)
+            VALUES (?, ?, 'Pre-booking', ?, 'Pending')
+        """, (patient_id, camp_id, token))
 
         conn.commit()
         conn.close()
 
-        flash("Appointment booked successfully!")
+        flash("Camp registration successful! Your token number is: " + str(token))
         return redirect(url_for("patient_dashboard"))
 
-    camps = conn.execute(
-        "SELECT * FROM camps ORDER BY id DESC"
-    ).fetchall()
-
-    doctors = conn.execute("""
-        SELECT doctors.id, users.name, doctors.specialization
-        FROM doctors
-        JOIN users ON doctors.user_id = users.id
-        WHERE users.role = 'doctor'
+    camps = conn.execute("""
+        SELECT * FROM camps
+        WHERE appointment_mode IN ('Pre-booking', 'Hybrid')
+        ORDER BY date DESC
     """).fetchall()
+
+    # Convert saved JSON tests into Python lists for the booking page
+    camps = [dict(camp) for camp in camps]
+
+    for camp in camps:
+        try:
+            camp["tests"] = json.loads(camp["tests"] or "[]")
+        except (ValueError, TypeError):
+            camp["tests"] = []
 
     conn.close()
 
     return render_template(
         "book_appointment.html",
-        camps=camps,
-        doctors=doctors
+        camps=camps
     )
 
 
+
 # Patient My Appointments
+
 @app.route("/my-appointments")
 def my_appointments():
 
@@ -165,17 +205,13 @@ def my_appointments():
     appointments = conn.execute("""
         SELECT
             appointments.id,
-            doctors_users.name AS doctor_name,
-            doctors.specialization,
             camps.name AS camp_name,
             camps.date AS camp_date,
             camps.time AS camp_time,
-            appointments.status
+            appointments.status,
+            appointments.registration_type,
+            appointments.token_number
         FROM appointments
-        JOIN doctors
-            ON appointments.doctor_id = doctors.id
-        JOIN users AS doctors_users
-            ON doctors.user_id = doctors_users.id
         JOIN camps
             ON appointments.camp_id = camps.id
         WHERE appointments.patient_id = ?
@@ -226,6 +262,8 @@ def my_medical_records():
 
 
 # Doctor Appointment Management
+
+
 @app.route("/doctor-appointments")
 def doctor_appointments():
 
@@ -242,26 +280,40 @@ def doctor_appointments():
             camps.name AS camp_name,
             camps.date AS camp_date,
             camps.time AS camp_time,
-            appointments.status
+            appointments.status,
+            appointments.registration_type,
+            appointments.token_number,
+            appointments.doctor_id,
+            doctors.user_id AS assigned_doctor_user_id
         FROM appointments
-        JOIN doctors
-            ON appointments.doctor_id = doctors.id
         JOIN users AS patients
             ON appointments.patient_id = patients.id
         JOIN camps
             ON appointments.camp_id = camps.id
-        WHERE doctors.user_id = ?
-        ORDER BY appointments.id DESC
-    """, (session["user_id"],)).fetchall()
+        LEFT JOIN doctors
+            ON appointments.doctor_id = doctors.id
+        WHERE appointments.status != 'Cancelled'
+        ORDER BY
+            CASE
+                WHEN appointments.status = 'Pending' THEN 1
+                WHEN appointments.status = 'Under Consultation' THEN 2
+                ELSE 3
+            END,
+            camps.date ASC,
+            appointments.token_number ASC
+    """).fetchall()
 
     conn.close()
 
     return render_template(
         "doctor_appointments.html",
-        appointments=appointments
+        appointments=appointments,
+        current_user_id=session["user_id"]
     )
 
 # Add Medical Record
+
+
 @app.route("/add-medical-record/<int:appointment_id>", methods=["GET", "POST"])
 def add_medical_record(appointment_id):
 
@@ -270,6 +322,7 @@ def add_medical_record(appointment_id):
 
     conn = get_db_connection()
 
+    # Only the doctor assigned to this consultation can access it.
     appointment = conn.execute("""
         SELECT
             appointments.id,
@@ -284,13 +337,15 @@ def add_medical_record(appointment_id):
         JOIN camps
             ON appointments.camp_id = camps.id
         JOIN doctors
-            ON appointments.doctor_id = doctors.id
+            ON doctors.user_id = ?
+            AND doctors.id = appointments.doctor_id
         WHERE appointments.id = ?
-        AND doctors.user_id = ?
-    """, (appointment_id, session["user_id"])).fetchone()
+        AND appointments.status = 'Under Consultation'
+    """, (session["user_id"], appointment_id)).fetchone()
 
     if appointment is None:
         conn.close()
+        flash("This consultation is not assigned to you or is no longer active.")
         return redirect(url_for("doctor_appointments"))
 
     if request.method == "POST":
@@ -310,9 +365,19 @@ def add_medical_record(appointment_id):
             notes
         ))
 
+        # Mark the consultation as completed after saving the record.
+        conn.execute("""
+            UPDATE appointments
+            SET status = 'Completed'
+            WHERE id = ?
+            AND doctor_id = ?
+            AND status = 'Under Consultation'
+        """, (appointment_id, appointment["doctor_id"]))
+
         conn.commit()
         conn.close()
 
+        flash("Medical record saved and consultation completed!")
         return redirect(url_for("doctor_appointments"))
 
     conn.close()
@@ -321,7 +386,6 @@ def add_medical_record(appointment_id):
         "add_medical_record.html",
         appointment=appointment
     )
-
 
 
 
@@ -359,6 +423,15 @@ def admin_dashboard():
         "SELECT COUNT(*) FROM appointments WHERE status = 'Completed'"
     ).fetchone()[0]
 
+    under_consultation = conn.execute(
+        "SELECT COUNT(*) FROM appointments WHERE status = 'Under Consultation'"
+    ).fetchone()[0]
+
+    referred_appointments = conn.execute(
+        "SELECT COUNT(*) FROM appointments WHERE status = 'Referred'"
+    ).fetchone()[0]
+
+
     conn.close()
 
     return render_template(
@@ -368,7 +441,9 @@ def admin_dashboard():
         total_camps=total_camps,
         total_appointments=total_appointments,
         pending_appointments=pending_appointments,
-        completed_appointments=completed_appointments
+                completed_appointments=completed_appointments,
+        under_consultation=under_consultation,
+        referred_appointments=referred_appointments
     )
 
 
@@ -755,8 +830,60 @@ def camps():
 
 # Add Medical Camp
 
+@app.route("/search-location")
+def search_location():
+
+    import json
+    from urllib.parse import urlencode
+    from urllib.request import Request, urlopen
+
+    search_query = request.args.get("q", "").strip()
+
+    if not search_query:
+        return jsonify({"results": []})
+
+    url = "https://nominatim.openstreetmap.org/search?" + urlencode({
+        "q": search_query,
+        "format": "jsonv2",
+        "limit": 5
+    })
+
+    try:
+        req = Request(
+            url,
+            headers={
+                "User-Agent": "HealthCampManagementSystem/1.0"
+            }
+        )
+
+        with urlopen(req, timeout=15) as response:
+            data = json.loads(response.read().decode("utf-8"))
+
+        results = []
+
+        for place in data:
+            results.append({
+                "name": place.get("display_name"),
+                "latitude": place.get("lat"),
+                "longitude": place.get("lon")
+            })
+
+        return jsonify({"results": results})
+
+    except Exception:
+        return jsonify({
+            "results": [],
+            "error": "Location search failed. Please try again."
+        }), 500
+
+
+
+
+
 @app.route("/add-camp", methods=["GET", "POST"])
 def add_camp():
+
+    import json
 
     if "user_id" not in session or session.get("role") != "admin":
         return redirect(url_for("login"))
@@ -772,13 +899,23 @@ def add_camp():
         latitude = request.form["latitude"]
         longitude = request.form["longitude"]
 
+        appointment_mode = request.form["appointment_mode"]
+        max_patients = request.form["max_patients"]
+
+        # Collect all selected medical tests
+        tests = json.dumps(request.form.getlist("tests"))
+
         conn = get_db_connection()
 
         conn.execute(
             """INSERT INTO camps
-               (name, location, date, time, description, latitude, longitude)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (name, location, date, time, description, latitude, longitude)
+               (name, location, date, time, description,
+                latitude, longitude, appointment_mode,
+                max_patients, tests)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (name, location, date, time, description,
+             latitude, longitude, appointment_mode,
+             max_patients, tests)
         )
 
         conn.commit()
@@ -792,10 +929,16 @@ def add_camp():
 
 
 
+
+
 # Edit Medical Camp
+
+
 
 @app.route("/edit-camp/<int:camp_id>", methods=["GET", "POST"])
 def edit_camp(camp_id):
+
+    import json
 
     if "user_id" not in session or session.get("role") != "admin":
         return redirect(url_for("login"))
@@ -823,13 +966,20 @@ def edit_camp(camp_id):
         latitude = request.form["latitude"]
         longitude = request.form["longitude"]
 
+        appointment_mode = request.form["appointment_mode"]
+        max_patients = request.form["max_patients"]
+
+        tests = json.dumps(request.form.getlist("tests"))
+
         conn.execute(
             """UPDATE camps
                SET name = ?, location = ?, date = ?, time = ?,
-                   description = ?, latitude = ?, longitude = ?
+                   description = ?, latitude = ?, longitude = ?,
+                   appointment_mode = ?, max_patients = ?, tests = ?
                WHERE id = ?""",
             (name, location, date, time, description,
-             latitude, longitude, camp_id)
+             latitude, longitude, appointment_mode,
+             max_patients, tests, camp_id)
         )
 
         conn.commit()
@@ -839,9 +989,15 @@ def edit_camp(camp_id):
 
         return redirect(url_for("camps"))
 
+    selected_tests = json.loads(camp["tests"] or "[]")
+
     conn.close()
 
-    return render_template("edit_camp.html", camp=camp)
+    return render_template(
+        "edit_camp.html",
+        camp=camp,
+        selected_tests=selected_tests
+    )
 
 
 
@@ -893,7 +1049,9 @@ def delete_camp(camp_id):
 
 
 # Appointment Management
-@app.route("/appointments")
+
+
+@app.route("/appointments", methods=["GET", "POST"])
 def appointments():
 
     if "user_id" not in session or session.get("role") != "admin":
@@ -901,33 +1059,117 @@ def appointments():
 
     conn = get_db_connection()
 
-    appointments = conn.execute("""
+    # Register a walk-in patient
+    if request.method == "POST":
+
+        patient_id = request.form["patient_id"]
+        camp_id = request.form["camp_id"]
+
+        camp = conn.execute(
+            "SELECT * FROM camps WHERE id = ?",
+            (camp_id,)
+        ).fetchone()
+
+        if camp is None:
+            conn.close()
+            flash("Selected camp not found.")
+            return redirect(url_for("appointments"))
+
+        if camp["appointment_mode"] not in ["Walk-in", "Hybrid"]:
+            conn.close()
+            flash("This camp does not accept walk-in registrations.")
+            return redirect(url_for("appointments"))
+
+        current_count = conn.execute("""
+            SELECT COUNT(*) FROM appointments
+            WHERE camp_id = ? AND status != 'Cancelled'
+        """, (camp_id,)).fetchone()[0]
+
+        if current_count >= (camp["max_patients"] or 100):
+            conn.close()
+            flash("This camp has reached its maximum patient capacity.")
+            return redirect(url_for("appointments"))
+
+        existing = conn.execute("""
+            SELECT id FROM appointments
+            WHERE patient_id = ?
+            AND camp_id = ?
+            AND status != 'Cancelled'
+        """, (patient_id, camp_id)).fetchone()
+
+        if existing:
+            conn.close()
+            flash("This patient is already registered for this camp.")
+            return redirect(url_for("appointments"))
+
+        # Generate the next token in the camp's common queue
+        token = conn.execute("""
+            SELECT COALESCE(MAX(token_number), 0) + 1
+            FROM appointments
+            WHERE camp_id = ?
+        """, (camp_id,)).fetchone()[0]
+
+        conn.execute("""
+            INSERT INTO appointments
+            (patient_id, camp_id, registration_type,
+             token_number, status)
+            VALUES (?, ?, 'Walk-in', ?, 'Pending')
+        """, (patient_id, camp_id, token))
+
+        conn.commit()
+        conn.close()
+
+        flash("Walk-in patient registered successfully! Token number: " + str(token))
+        return redirect(url_for("appointments"))
+
+    # Fetch all appointments, including those without an assigned doctor
+    all_appointments = conn.execute("""
         SELECT
             appointments.id,
             patients.name AS patient_name,
-            doctors_users.name AS doctor_name,
+            COALESCE(doctors_users.name, 'Not assigned yet') AS doctor_name,
             camps.name AS camp_name,
             camps.date AS camp_date,
             camps.time AS camp_time,
-            appointments.status
+            appointments.status,
+            appointments.registration_type,
+            appointments.token_number
         FROM appointments
         JOIN users AS patients
             ON appointments.patient_id = patients.id
-        JOIN doctors
+        LEFT JOIN doctors
             ON appointments.doctor_id = doctors.id
-        JOIN users AS doctors_users
+        LEFT JOIN users AS doctors_users
             ON doctors.user_id = doctors_users.id
         JOIN camps
             ON appointments.camp_id = camps.id
         ORDER BY appointments.id DESC
     """).fetchall()
 
+    # Fetch registered patients
+    patients = conn.execute("""
+        SELECT id, name, email
+        FROM users
+        WHERE role = 'patient'
+        ORDER BY name
+    """).fetchall()
+
+    # Fetch camps accepting walk-in registrations
+    camps = conn.execute("""
+        SELECT * FROM camps
+        WHERE appointment_mode IN ('Walk-in', 'Hybrid')
+        ORDER BY date DESC
+    """).fetchall()
+
     conn.close()
 
     return render_template(
         "appointments.html",
-        appointments=appointments
+        appointments=all_appointments,
+        patients=patients,
+        camps=camps
     )
+
 
 
 
@@ -960,6 +1202,7 @@ def logout():
 
 
 # Update Appointment Status
+
 @app.route("/update-appointment-status/<int:appointment_id>", methods=["POST"])
 def update_appointment_status(appointment_id):
 
@@ -968,7 +1211,12 @@ def update_appointment_status(appointment_id):
 
     new_status = request.form.get("status")
 
-    allowed_statuses = ["Pending", "Approved", "Completed", "Cancelled"]
+    allowed_statuses = [
+        "Pending",
+        "Completed",
+        "Referred",
+        "Cancelled"
+    ]
 
     if new_status not in allowed_statuses:
         flash("Invalid appointment status.")
@@ -1028,6 +1276,92 @@ def delete_appointment(appointment_id):
     flash("Appointment deleted successfully!")
 
     return redirect(url_for("appointments"))
+
+# Start Consultation
+
+# Start Consultation
+@app.route("/start-consultation/<int:appointment_id>", methods=["POST"])
+def start_consultation(appointment_id):
+
+    if "user_id" not in session or session.get("role") != "doctor":
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    doctor = conn.execute(
+        "SELECT id FROM doctors WHERE user_id = ?",
+        (session["user_id"],)
+    ).fetchone()
+
+    if doctor is None:
+        conn.close()
+        flash("Doctor profile not found.")
+        return redirect(url_for("doctor_appointments"))
+
+    doctor_id = doctor["id"]
+
+    # Assign the patient if unassigned, or if already assigned to this doctor.
+    cursor = conn.execute("""
+        UPDATE appointments
+        SET doctor_id = ?, status = 'Under Consultation'
+        WHERE id = ?
+        AND status = 'Pending'
+        AND (doctor_id IS NULL OR doctor_id = ?)
+    """, (doctor_id, appointment_id, doctor_id))
+
+    if cursor.rowcount == 1:
+        conn.commit()
+        conn.close()
+
+        flash("Consultation started successfully!")
+
+        return redirect(url_for(
+            "add_medical_record",
+            appointment_id=appointment_id
+        ))
+
+    conn.close()
+
+    flash("This patient is unavailable or already assigned to another doctor.")
+    return redirect(url_for("doctor_appointments"))
+
+    # Atomically assign the patient to this doctor.
+    cursor = conn.execute("""
+        UPDATE appointments
+        SET doctor_id = ?, status = 'Under Consultation'
+        WHERE id = ?
+        AND status = 'Pending'
+        AND doctor_id IS NULL
+    """, (doctor_id, appointment_id))
+
+    if cursor.rowcount == 1:
+        conn.commit()
+        conn.close()
+        flash("Patient assigned to you. Consultation started!")
+        return redirect(url_for(
+            "add_medical_record",
+            appointment_id=appointment_id
+        ))
+
+    # Check whether this patient is already assigned to this doctor.
+    existing = conn.execute("""
+        SELECT id FROM appointments
+        WHERE id = ?
+        AND doctor_id = ?
+        AND status = 'Under Consultation'
+    """, (appointment_id, doctor_id)).fetchone()
+
+    conn.close()
+
+    if existing:
+        flash("You have already started this consultation.")
+        return redirect(url_for(
+            "add_medical_record",
+            appointment_id=appointment_id
+        ))
+
+    flash("This patient is no longer available for consultation.")
+    return redirect(url_for("doctor_appointments"))
 
 if __name__ == "__main__":
     app.run(debug=True)

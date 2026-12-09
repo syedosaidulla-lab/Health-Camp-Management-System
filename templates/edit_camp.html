@@ -110,6 +110,66 @@
         <textarea name="description" rows="4"
                   required>{{ camp.description }}</textarea>
 
+<label>Appointment Mode</label>
+<select name="appointment_mode" required>
+    <option value="Pre-booking"
+        {% if camp.appointment_mode == 'Pre-booking' %}selected{% endif %}>
+        Pre-booking
+    </option>
+
+    <option value="Walk-in"
+        {% if camp.appointment_mode == 'Walk-in' %}selected{% endif %}>
+        Walk-in
+    </option>
+
+    <option value="Hybrid"
+        {% if camp.appointment_mode == 'Hybrid' %}selected{% endif %}>
+        Hybrid
+    </option>
+</select>
+
+
+<label>Maximum Patient Capacity</label>
+<input type="number" name="max_patients"
+       min="1" value="{{ camp.max_patients or 100 }}" required>
+
+<label style="display:block; margin: 10px 0;">
+    Medical Tests Available
+</label>
+
+<p class="hint">
+    Select all tests that will be conducted at this medical camp.
+</p>
+
+{% set selected_tests = selected_tests or [] %}
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:15px 0 22px;">
+
+    {% for test in [
+        'Blood Pressure',
+        'Blood Sugar',
+        'Haemoglobin',
+        'BMI',
+        'Eye Examination',
+        'ECG',
+        'Cholesterol Test',
+        'Urine Test',
+        'Vision Screening',
+        'Dental Check-up'
+    ] %}
+
+    <label>
+        <input type="checkbox" name="tests" value="{{ test }}"
+               style="width:auto; margin-right:8px;"
+               {% if test in selected_tests %}checked{% endif %}>
+        {{ test }}
+    </label>
+
+    {% endfor %}
+
+</div>
+
+
         <button type="submit">Update Camp</button>
 
     </form>

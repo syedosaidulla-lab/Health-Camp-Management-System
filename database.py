@@ -57,7 +57,32 @@ def create_tables():
 
     if "longitude" not in columns:
         cursor.execute("ALTER TABLE camps ADD COLUMN longitude REAL")
+            # Add appointment management settings to camps
+    columns = [row["name"] for row in cursor.execute(
+        "PRAGMA table_info(camps)"
+    ).fetchall()]
 
+    if "appointment_mode" not in columns:
+        cursor.execute("""
+            ALTER TABLE camps
+            ADD COLUMN appointment_mode TEXT DEFAULT 'Pre-booking'
+        """)
+
+    if "max_patients" not in columns:
+        cursor.execute("""
+            ALTER TABLE camps
+            ADD COLUMN max_patients INTEGER DEFAULT 100
+        """)
+    # Add medical tests offered by each camp
+    columns = [row["name"] for row in cursor.execute(
+        "PRAGMA table_info(camps)"
+    ).fetchall()]
+
+    if "tests" not in columns:
+        cursor.execute("""
+            ALTER TABLE camps
+            ADD COLUMN tests TEXT DEFAULT '[]'
+        """)
     # Appointments table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS appointments (
@@ -71,6 +96,24 @@ def create_tables():
             FOREIGN KEY (doctor_id) REFERENCES doctors(id)
         )
     """)
+
+    # Add registration and token fields to existing appointments
+    columns = [row["name"] for row in cursor.execute(
+        "PRAGMA table_info(appointments)"
+    ).fetchall()]
+
+    if "registration_type" not in columns:
+        cursor.execute("""
+            ALTER TABLE appointments
+            ADD COLUMN registration_type TEXT DEFAULT 'Pre-booking'
+        """)
+
+    if "token_number" not in columns:
+        cursor.execute("""
+            ALTER TABLE appointments
+            ADD COLUMN token_number INTEGER
+        """)
+
 
     # Medical records table
     cursor.execute("""

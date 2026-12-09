@@ -6,16 +6,17 @@
 
     <style>
         body {
-            font-family: Arial;
+            font-family: Arial, sans-serif;
             background: #f0f7f6;
             padding: 30px;
+            color: #243b3b;
         }
 
         .container {
             background: white;
             padding: 25px;
             border-radius: 12px;
-            max-width: 1000px;
+            max-width: 1100px;
             margin: auto;
             overflow-x: auto;
         }
@@ -24,10 +25,11 @@
             width: 100%;
             border-collapse: collapse;
             margin-top: 20px;
+            min-width: 750px;
         }
 
         th, td {
-            padding: 12px;
+            padding: 13px;
             border-bottom: 1px solid #ddd;
             text-align: left;
         }
@@ -37,9 +39,17 @@
             color: white;
         }
 
-        a {
+        .token {
+            font-weight: bold;
+            color: #087f72;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 20px;
             color: #087f72;
             text-decoration: none;
+            font-weight: bold;
         }
     </style>
 </head>
@@ -48,42 +58,48 @@
 
 <div class="container">
 
-    <h1>My Appointments</h1>
+    <h1>My Camp Registrations</h1>
 
-    <p>View your booked medical camp appointments.</p>
+    <p>View your registered medical camps and queue details.</p>
 
     <table>
         <tr>
             <th>ID</th>
-            <th>Doctor</th>
-            <th>Specialization</th>
             <th>Medical Camp</th>
             <th>Date</th>
             <th>Time</th>
+            <th>Token Number</th>
+            <th>Registration Type</th>
             <th>Status</th>
         </tr>
 
         {% for appointment in appointments %}
         <tr>
             <td>{{ appointment.id }}</td>
-            <td>{{ appointment.doctor_name }}</td>
-            <td>{{ appointment.specialization }}</td>
             <td>{{ appointment.camp_name }}</td>
             <td>{{ appointment.camp_date }}</td>
             <td>{{ appointment.camp_time }}</td>
+            <td class="token">
+                {% if appointment.token_number %}
+                    {{ appointment.token_number }}
+                {% else %}
+                    Not assigned
+                {% endif %}
+            </td>
+            <td>{{ appointment.registration_type or 'Pre-booking' }}</td>
             <td>{{ appointment.status }}</td>
         </tr>
         {% else %}
         <tr>
-            <td colspan="7">You have not booked any appointments yet.</td>
+            <td colspan="7">You have not registered for any medical camps yet.</td>
         </tr>
         {% endfor %}
 
     </table>
 
-    <br>
-
-    <a href="{{ url_for('patient_dashboard') }}">Back to Dashboard</a>
+    <a class="back" href="{{ url_for('patient_dashboard') }}">
+        ← Back to Dashboard
+    </a>
 
 </div>
 

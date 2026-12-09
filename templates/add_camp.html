@@ -79,9 +79,23 @@
         <label>Camp Name</label>
         <input type="text" name="name" required>
 
-        <label>Location / Address</label>
-        <input type="text" name="location"
-               placeholder="Enter camp address" required>
+       
+<label>Location / Address</label>
+
+
+<div style="display: flex; gap: 8px; align-items: stretch; width: 100%; margin-bottom: 10px;">
+    <input type="text" id="locationSearch" name="location"
+           placeholder="Enter camp address" required
+           style="flex: 1; min-width: 0; width: 0;">
+
+    <button type="button" onclick="searchLocation()"
+            style="width: auto; flex: 0 0 auto; padding: 8px 14px; font-size: 14px;">
+        Search
+    </button>
+</div>
+
+<div id="searchResults" style="margin-bottom: 15px;"></div>
+
 
         <label>Select the exact camp location on the map</label>
         <p class="hint">
@@ -104,8 +118,55 @@
         <label>Time</label>
         <input type="time" name="time" required>
 
+        
         <label>Description</label>
         <textarea name="description" rows="4" required></textarea>
+
+        
+        <label>Appointment Mode</label>
+        <select name="appointment_mode" required
+                style="width:100%; padding:12px; margin:10px 0 18px; border:1px solid #ccc; border-radius:6px;">
+            <option value="Pre-booking">Pre-booking</option>
+            <option value="Walk-in">Walk-in</option>
+            <option value="Hybrid">Hybrid</option>
+        </select>
+
+        <label>Maximum Patient Capacity</label>
+        <input type="number" name="max_patients"
+               min="1" value="100" required>
+
+
+        <label style="display:block; margin: 10px 0;">
+            Medical Tests Available
+        </label>
+
+        <p class="hint">
+            Select all tests that will be conducted at this medical camp.
+        </p>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:15px 0 22px;">
+
+            <label><input type="checkbox" name="tests" value="Blood Pressure" style="width:auto; margin-right:8px;">Blood Pressure</label>
+
+            <label><input type="checkbox" name="tests" value="Blood Sugar" style="width:auto; margin-right:8px;">Blood Sugar</label>
+
+            <label><input type="checkbox" name="tests" value="Haemoglobin" style="width:auto; margin-right:8px;">Haemoglobin</label>
+
+            <label><input type="checkbox" name="tests" value="BMI" style="width:auto; margin-right:8px;">BMI</label>
+
+            <label><input type="checkbox" name="tests" value="Eye Examination" style="width:auto; margin-right:8px;">Eye Examination</label>
+
+            <label><input type="checkbox" name="tests" value="ECG" style="width:auto; margin-right:8px;">ECG</label>
+
+            <label><input type="checkbox" name="tests" value="Cholesterol Test" style="width:auto; margin-right:8px;">Cholesterol Test</label>
+
+            <label><input type="checkbox" name="tests" value="Urine Test" style="width:auto; margin-right:8px;">Urine Test</label>
+
+            <label><input type="checkbox" name="tests" value="Vision Screening" style="width:auto; margin-right:8px;">Vision Screening</label>
+
+            <label><input type="checkbox" name="tests" value="Dental Check-up" style="width:auto; margin-right:8px;">Dental Check-up</label>
+
+        </div>
 
         <button type="submit">Create Camp</button>
 
@@ -171,7 +232,84 @@
         }
 
     });
+
+async function searchLocation() {
+
+    const query = document.getElementById("locationSearch").value.trim();
+    const resultsDiv = document.getElementById("searchResults");
+
+    if (!query) {
+        resultsDiv.textContent = "Please enter an address first.";
+        return;
+    }
+
+    resultsDiv.textContent = "Searching for locations...";
+
+    try {
+        const response = await fetch(
+            "/search-location?q=" + encodeURIComponent(query)
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+            resultsDiv.textContent =
+                data.error || "Location search failed.";
+            return;
+        }
+
+        resultsDiv.innerHTML = "";
+
+        if (data.results.length === 0) {
+            resultsDiv.textContent =
+                "No matching locations found. Try another address.";
+            return;
+        }
+
+        data.results.forEach(function(place) {
+
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.textContent = place.name;
+            button.style.display = "block";
+            button.style.width = "100%";
+            button.style.padding = "10px";
+            button.style.marginBottom = "6px";
+            button.style.textAlign = "left";
+            button.style.cursor = "pointer";
+
+            button.addEventListener("click", function() {
+
+                const latitude = Number(place.latitude);
+                const longitude = Number(place.longitude);
+
+                document.getElementById("locationSearch").value =
+                    place.name;
+
+                map.setView([latitude, longitude], 18);
+
+                selectLocation(latitude, longitude);
+
+                resultsDiv.textContent =
+                    "Location selected successfully!";
+
+            });
+
+            resultsDiv.appendChild(button);
+
+        });
+
+    } catch (error) {
+
+        resultsDiv.textContent =
+            "Could not connect to location search. Check your internet.";
+
+    }
+}
+
 </script>
+
 
 </body>
 </html>

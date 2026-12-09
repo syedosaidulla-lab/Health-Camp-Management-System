@@ -2,41 +2,118 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Book Appointment</title>
+    <title>Register for Medical Camp</title>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: Arial;
+            font-family: Arial, sans-serif;
             background: #f0f7f6;
             padding: 30px;
+            color: #243b3b;
         }
 
         .container {
             background: white;
             padding: 30px;
-            border-radius: 12px;
-            max-width: 500px;
+            border-radius: 14px;
+            max-width: 850px;
             margin: auto;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.06);
         }
 
-        select {
-            width: 100%;
-            padding: 12px;
-            margin: 10px 0 20px;
-            box-sizing: border-box;
+        h1 {
+            color: #087f73;
+            margin-bottom: 8px;
         }
 
-        button {
-            background: #087f72;
+        .subtitle {
+            color: #718481;
+            margin-bottom: 25px;
+        }
+
+        .camp-card {
+            border: 1px solid #dcebe8;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            cursor: pointer;
+            display: block;
+        }
+
+        .camp-card:hover {
+            border-color: #087f73;
+            background: #f8fcfb;
+        }
+
+        .camp-card input {
+            margin-right: 10px;
+            accent-color: #087f73;
+        }
+
+        .camp-name {
+            color: #087f73;
+            font-size: 19px;
+            font-weight: bold;
+        }
+
+        .camp-info {
+            margin: 12px 0;
+            color: #526966;
+            line-height: 1.8;
+        }
+
+        .tests {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .test {
+            background: #e7f5f2;
+            color: #087f73;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        .register-btn {
+            background: #087f73;
             color: white;
-            padding: 12px;
+            padding: 14px;
             border: none;
+            border-radius: 8px;
             cursor: pointer;
             width: 100%;
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .register-btn:hover {
+            background: #06665d;
+        }
+
+        .message {
+            background: #e0f4ec;
+            color: #176344;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .empty {
+            color: #718481;
+            padding: 20px;
+            text-align: center;
         }
 
         a {
-            color: #087f72;
+            color: #087f73;
             text-decoration: none;
         }
     </style>
@@ -46,53 +123,83 @@
 
 <div class="container">
 
-    <h1>Book Appointment</h1>
+    <h1>Register for a Medical Camp</h1>
+
+    <p class="subtitle">
+        Choose a medical camp and view the tests available before registering.
+    </p>
+
     {% with messages = get_flashed_messages() %}
-    {% for message in messages %}
-        <div style="
-            background: #e0f4ec;
-            color: #176344;
-            padding: 12px;
-            border-radius: 8px;
-            margin: 15px 0;
-        ">
-            {{ message }}
-        </div>
-    {% endfor %}
-{% endwith %}
+        {% for message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
 
     <form method="POST">
 
-        <label>Select Medical Camp</label>
-        <select name="camp_id" required>
-            <option value="">Choose a camp</option>
+        {% for camp in camps %}
 
-            {% for camp in camps %}
-            <option value="{{ camp.id }}">
-                {{ camp.name }} - {{ camp.date }}
-            </option>
-            {% endfor %}
+        <label class="camp-card">
 
-        </select>
+            <input type="radio"
+                   name="camp_id"
+                   value="{{ camp.id }}"
+                   required>
 
-        <label>Select Doctor</label>
-        <select name="doctor_id" required>
-            <option value="">Choose a doctor</option>
+            <span class="camp-name">{{ camp.name }}</span>
 
-            {% for doctor in doctors %}
-            <option value="{{ doctor.id }}">
-                {{ doctor.name }} - {{ doctor.specialization }}
-            </option>
-            {% endfor %}
+            <div class="camp-info">
+                <strong>Location:</strong> {{ camp.location }}<br>
 
-        </select>
+<a href="https://www.google.com/maps?q={{ camp.latitude }},{{ camp.longitude }}"
+   target="_blank"
+   rel="noopener noreferrer"
+   style="display:inline-block; margin:8px 0; color:#087f72; font-weight:bold;">
+    📍 View on Google Maps
+</a>
+<br>
+                <strong>Date:</strong> {{ camp.date }}<br>
+                <strong>Time:</strong> {{ camp.time }}<br>
+                <strong>Registration:</strong> {{ camp.appointment_mode }}<br>
+                <strong>Capacity:</strong> {{ camp.max_patients or 100 }} patients
+            </div>
 
-        <button type="submit">Book Appointment</button>
+            <strong>Medical Tests Available:</strong>
+
+            <div class="tests">
+
+                {% for test in camp.tests %}
+                    <span class="test">{{ test }}</span>
+                {% else %}
+                    <span class="test">Tests not specified</span>
+                {% endfor %}
+
+            </div>
+
+            {% if camp.description %}
+                <p>{{ camp.description }}</p>
+            {% endif %}
+
+        </label>
+
+        {% else %}
+
+            <div class="empty">
+                No camps are currently accepting online registrations.
+            </div>
+
+        {% endfor %}
+
+        {% if camps %}
+            <button type="submit" class="register-btn">
+                Register for Selected Camp
+            </button>
+        {% endif %}
 
     </form>
 
     <br>
-    <a href="{{ url_for('patient_dashboard') }}">Back to Dashboard</a>
+    <a href="{{ url_for('patient_dashboard') }}">← Back to Dashboard</a>
 
 </div>
 
